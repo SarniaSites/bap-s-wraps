@@ -1,195 +1,170 @@
-/* =====================================================================
-   Bap’s & Wraps — small vanilla JS
-   header · menu · live open/hot-food status · world route explorer ·
-   lightbox · hero parallax · form validation
-   ===================================================================== */
-(function () {
-  'use strict';
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var $ = function (s, c) { return (c || document).querySelector(s); };
-  var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+/* Bap’s & Wraps: menu, header, hero entrance, reveals, hours, shelf tabs, lightbox, map, form */
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- hero entrance (once) ---------- */
-  requestAnimationFrame(function () { document.documentElement.classList.add('is-loaded'); });
+  /* Hero entrance */
+  const hero = $('.hero');
+  requestAnimationFrame(() => requestAnimationFrame(() => hero && hero.classList.add('is-in')));
 
-  /* ---------- header shrink + mobile bar + active nav ---------- */
-  var hdr = $('#hdr'), mbar = $('#mbar');
-  function onScroll() {
-    var y = window.scrollY;
-    hdr.classList.toggle('is-scrolled', y > 30);
-    if (mbar) mbar.classList.toggle('is-on', y > window.innerHeight * 0.6);
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  /* Header + sticky call bar */
+  const head = $('.site-head'), bar = $('.callbar');
+  const onScroll = () => {
+    const y = scrollY;
+    head.classList.toggle('is-solid', y > 40);
+    bar && bar.classList.toggle('is-on', y > 360);
+  };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-  var links = $$('nav[aria-label="Main"] .navlink');
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        links.forEach(function (a) { a.classList.toggle('is-active', a.getAttribute('href') === '#' + e.target.id); });
-      });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    ['deli', 'shop', 'izzy', 'photos', 'visit'].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+  /* Active nav link */
+  const links = $$('.nav-a');
+  const secObs = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + e.target.id ? 'true' : 'false'));
+  }), { rootMargin: '-45% 0px -50% 0px' });
+  ['deli', 'shop', 'izzy', 'photos', 'find'].forEach(id => { const s = document.getElementById(id); s && secObs.observe(s); });
+
+  /* Mobile menu */
+  const menu = $('#menu'), openBtn = $('#menu-open'), closeBtn = $('#menu-close');
+  const setMenu = open => {
+    menu.classList.toggle('is-open', open); openBtn.setAttribute('aria-expanded', open);
+    document.body.style.overflow = open ? 'hidden' : '';
+    (open ? closeBtn : openBtn).focus({ preventScroll: true });
+  };
+  openBtn && openBtn.addEventListener('click', () => setMenu(true));
+  closeBtn && closeBtn.addEventListener('click', () => setMenu(false));
+  $$('#menu nav a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+
+  /* Reveals */
+  const rv = $$('.rv, .draw, .curtain, svg:has(.path-draw)');
+  if (reduce || !('IntersectionObserver' in window)) rv.forEach(el => el.classList.add('is-seen'));
+  else {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-seen'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    rv.forEach(el => io.observe(el));
   }
 
-  /* ---------- mobile menu ---------- */
-  var menuBtn = $('#menuBtn'), menu = $('#menu');
-  function setMenu(open) {
-    menuBtn.setAttribute('aria-expanded', String(open));
-    if (open) menu.hidden = false; else menu.hidden = true;
-  }
-  menuBtn.addEventListener('click', function () { setMenu(menu.hidden); });
-  $$('a', menu).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
-
-  /* ---------- live status (Guernsey time) ----------
-     Mon–Sat 7:00–17:30, hot food to 14:00, deli to 15:00
-     Sun 8:00–13:00, hot food to 13:00 */
-  function guernseyNow() {
-    try {
-      var parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
-      var o = {}; parts.forEach(function (p) { o[p.type] = p.value; });
-      var days = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-      return { day: days[o.weekday], mins: (parseInt(o.hour, 10) % 24) * 60 + parseInt(o.minute, 10) };
-    } catch (e) { var d = new Date(); return { day: d.getDay(), mins: d.getHours() * 60 + d.getMinutes() }; }
-  }
-  function sched(day) {
-    return day === 0 ? { open: 480, close: 780, hot: 780, deli: 780 } : { open: 420, close: 1050, hot: 840, deli: 900 };
-  }
-  function fmt(m) {
-    var h = Math.floor(m / 60), mm = m % 60, s = (h % 12 || 12) + (mm ? '.' + String(mm).padStart(2, '0') : '');
-    return s + (h < 12 ? 'am' : 'pm');
-  }
-  function updateStatus() {
-    var n = guernseyNow(), s = sched(n.day), text, note, hot = false, open = false;
-    if (n.mins >= s.open && n.mins < s.close) {
-      open = true;
-      if (n.mins < s.hot) { hot = true; text = 'Open now · hot food until ' + fmt(s.hot); }
-      else if (n.mins < s.deli) { text = 'Open now · deli until ' + fmt(s.deli); }
-      else { text = 'Open now · until ' + fmt(s.close); }
-    } else {
-      var tomorrow = (n.day + 1) % 7, opensAt = n.mins < s.open ? fmt(s.open) + ' today' : fmt(sched(tomorrow).open) + ' tomorrow';
-      text = 'Closed now · opens ' + opensAt;
+  /* Opening hours: highlight today, live status */
+  const list = $('#hours');
+  if (list) {
+    const tz = list.dataset.tz || 'Europe/London';
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+    const get = t => (parts.find(p => p.type === t) || {}).value;
+    const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
+    const mins = (+get('hour') % 24) * 60 + +get('minute');
+    const toM = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+    const nice = s => { let [h, m] = s.split(':').map(Number); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + (m ? '.' + String(m).padStart(2, '0') : '') + ap; };
+    const row = list.querySelector(`[data-day="${day}"]`);
+    if (row) {
+      row.setAttribute('aria-current', 'true');
+      const o = toM(row.dataset.open), c = toM(row.dataset.close);
+      const hotEnd = day === 0 ? 13 * 60 : 14 * 60;
+      let msg;
+      if (mins >= o && mins < c) {
+        msg = mins < hotEnd ? `Open now until ${nice(row.dataset.close)}. Hot food until ${day === 0 ? '1pm' : '2pm'}.`
+          : `Open now until ${nice(row.dataset.close)}.` + (day !== 0 && mins < 15 * 60 ? ' The deli is open until 3pm.' : '');
+      } else if (mins < o) msg = `Closed now. Opens today at ${nice(row.dataset.open)}.`;
+      else { const next = list.querySelector(`[data-day="${(day + 1) % 7}"]`); msg = `Closed now. Opens tomorrow at ${nice(next.dataset.open)}.`; }
+      const out = $('[data-open-now]'); if (out) { out.textContent = msg; out.hidden = false; }
+      const st = $('[data-status]'); if (st) st.textContent = msg;
     }
-    $('#statusText').textContent = text;
-    $('#statusDot').style.background = open ? '#3f7a3a' : '#9a7216';
-    $$('.hot-flag, #hotPhoto').forEach(function (el) { el.classList.toggle('is-hot', hot); });
+  }
 
-    /* day bar: 7am → 5.30pm scale (Sunday shown on the same scale) */
-    var start = 420, end = 1050, span = end - start, pct = function (m) { return Math.max(0, Math.min(100, (m - start) / span * 100)); };
-    var dh = $('#dbHot'), dd = $('#dbDeli'), dsh = $('#dbShop'), nd = $('#dbNeedle');
-    if (dh) {
-      dh.style.left = pct(s.open) + '%'; dh.style.width = (pct(s.hot) - pct(s.open)) + '%';
-      dd.style.left = pct(s.hot) + '%'; dd.style.width = (pct(s.deli) - pct(s.hot)) + '%';
-      dd.style.display = s.deli > s.hot ? '' : 'none';
-      dsh.style.left = pct(s.deli) + '%'; dsh.style.width = (pct(s.close) - pct(s.deli)) + '%';
-      dsh.style.display = s.close > s.deli ? '' : 'none';
-      if (n.mins >= start && n.mins <= end) { nd.hidden = false; nd.style.left = pct(n.mins) + '%'; } else nd.hidden = true;
-    }
-    $$('#hours tr').forEach(function (tr) {
-      var today = tr.getAttribute('data-days').split(',').indexOf(String(n.day)) > -1;
-      tr.classList.toggle('bg-brass-light', today);
-      var th = tr.querySelector('th');
-      if (today && !th.querySelector('.today')) th.insertAdjacentHTML('beforeend', ' <span class="today font-hand text-accent">(today)</span>');
+  /* Shelf tabs */
+  const tabs = $$('[role="tab"]');
+  const select = (tab, focus) => {
+    tabs.forEach(t => {
+      const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+      const p = document.getElementById(t.getAttribute('aria-controls')); p.hidden = !on;
+      if (on) $$('.item', p).forEach(i => { i.style.animation = 'none'; i.offsetHeight; i.style.animation = ''; });
     });
-  }
-  updateStatus();
-  setInterval(updateStatus, 60000);
-
-  /* ---------- world route explorer ---------- */
-  var tabs = $$('[role="tab"]'), bag = $('#bag'), route = $('#route');
-  function moveBag(tab) {
-    if (!bag || !route) return;
-    var r = route.getBoundingClientRect(), d = tab.querySelector('.dot').getBoundingClientRect();
-    bag.style.transform = 'translateX(' + (d.left - r.left + d.width / 2 - 18) + 'px)';
-  }
-  function select(tab, focus) {
-    tabs.forEach(function (t) {
-      var on = t === tab;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      var p = document.getElementById(t.getAttribute('aria-controls'));
-      if (on) { p.hidden = false; p.classList.remove('panel'); void p.offsetWidth; p.classList.add('panel'); } else p.hidden = true;
-    });
-    moveBag(tab);
-    if (focus) tab.focus();
-  }
-  tabs.forEach(function (t, i) {
-    t.addEventListener('click', function () { select(t); });
-    t.addEventListener('keydown', function (e) {
-      var k = e.key, j = null;
-      if (k === 'ArrowRight') j = (i + 1) % tabs.length;
-      if (k === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
-      if (k === 'Home') j = 0; if (k === 'End') j = tabs.length - 1;
-      if (j !== null) { e.preventDefault(); select(tabs[j], true); }
+    if (focus) tab.focus(); updateShelfBtns();
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', e => {
+      const k = e.key; let n = null;
+      if (k === 'ArrowRight') n = tabs[(i + 1) % tabs.length]; if (k === 'ArrowLeft') n = tabs[(i - 1 + tabs.length) % tabs.length];
+      if (k === 'Home') n = tabs[0]; if (k === 'End') n = tabs[tabs.length - 1];
+      if (n) { e.preventDefault(); select(n, true); }
     });
   });
-  function placeBag() { var cur = tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0]; if (cur) { bag.style.transition = 'none'; moveBag(cur); void bag.offsetWidth; bag.style.transition = ''; } }
-  window.addEventListener('resize', placeBag);
-  window.addEventListener('load', placeBag);
-  placeBag();
-
-  /* ---------- lightbox ---------- */
-  var gal = $$('.gal'), lb = $('#lb'), lbImg = $('#lbImg'), lbCap = $('#lbCap'), idx = 0, lastFocus = null;
-  function show(i) {
-    idx = (i + gal.length) % gal.length;
-    var b = gal[idx];
-    lbImg.style.opacity = '0';
-    lbImg.onload = function () { lbImg.style.opacity = '1'; };
-    lbImg.src = b.getAttribute('data-full');
-    lbImg.alt = b.querySelector('img').alt;
-    lbCap.textContent = b.getAttribute('data-cap');
+  const activeShelf = () => $('[role="tabpanel"]:not([hidden]) .shelf');
+  const prev = $('[data-shelf-prev]'), next = $('[data-shelf-next]');
+  function updateShelfBtns() {
+    const s = activeShelf(); if (!s || !prev) return;
+    prev.disabled = s.scrollLeft < 8; next.disabled = s.scrollLeft + s.clientWidth >= s.scrollWidth - 8;
   }
-  function openLb(i) { lastFocus = document.activeElement; show(i); lb.hidden = false; document.body.style.overflow = 'hidden'; $('#lbClose').focus(); }
-  function closeLb() { lb.hidden = true; document.body.style.overflow = ''; if (lastFocus) lastFocus.focus(); }
-  gal.forEach(function (b, i) { b.addEventListener('click', function () { openLb(i); }); });
-  $('#lbClose').addEventListener('click', closeLb);
-  $('#lbPrev').addEventListener('click', function () { show(idx - 1); });
-  $('#lbNext').addEventListener('click', function () { show(idx + 1); });
-  lb.addEventListener('click', function (e) { if (e.target === lb) closeLb(); });
-  document.addEventListener('keydown', function (e) {
-    if (lb.hidden) return;
-    if (e.key === 'Escape') closeLb();
-    if (e.key === 'ArrowLeft') show(idx - 1);
-    if (e.key === 'ArrowRight') show(idx + 1);
-    if (e.key === 'Tab') { var f = $$('button', lb), first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
+  const step = d => { const s = activeShelf(); s.scrollBy({ left: d * s.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' }); };
+  prev && prev.addEventListener('click', () => step(-1));
+  next && next.addEventListener('click', () => step(1));
+  $$('.shelf').forEach(s => {
+    s.addEventListener('scroll', updateShelfBtns, { passive: true });
+    let down = false, sx = 0, sl = 0, moved = false;
+    s.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; down = true; moved = false; sx = e.clientX; sl = s.scrollLeft; });
+    addEventListener('pointermove', e => { if (!down) return; const dx = e.clientX - sx; if (Math.abs(dx) > 4) { moved = true; s.classList.add('is-drag'); } s.scrollLeft = sl - dx; });
+    addEventListener('pointerup', () => { if (!down) return; down = false; s.classList.remove('is-drag'); });
   });
-  var sx = null;
-  lb.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
-  lb.addEventListener('touchend', function (e) { if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 45) show(idx + (dx < 0 ? 1 : -1)); sx = null; });
+  addEventListener('resize', updateShelfBtns); updateShelfBtns();
 
-  /* ---------- hero parallax (fine pointers only) ---------- */
-  if (!reduce && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
-    var layers = $$('[data-parallax]'), hero = $('#top'), raf = null, mx = 0, my = 0;
-    hero.addEventListener('pointermove', function (e) {
-      mx = e.clientX / window.innerWidth - 0.5; my = e.clientY / window.innerHeight - 0.5;
-      if (raf) return;
-      raf = requestAnimationFrame(function () {
-        layers.forEach(function (l) { var k = parseFloat(l.getAttribute('data-parallax')); l.style.translate = (mx * k) + 'px ' + (my * k) + 'px'; });
-        raf = null;
-      });
-    });
+  /* Lightbox */
+  const lb = $('#lightbox'), lbImg = $('#lb-img'), lbCap = $('#lb-cap');
+  const shots = $$('[data-gallery] button'); let cur = 0, lastFocus = null;
+  const show = i => {
+    cur = (i + shots.length) % shots.length; const b = shots[cur], im = $('img', b);
+    lbImg.src = b.dataset.full; lbImg.alt = im.alt; lbCap.textContent = $('figcaption', b).textContent + `  (${cur + 1} of ${shots.length})`;
+  };
+  const openLb = i => { lastFocus = document.activeElement; show(i); lb.classList.add('is-open'); lb.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; $('#lb-close').focus(); };
+  const closeLb = () => { lb.classList.remove('is-open'); lb.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; lastFocus && lastFocus.focus(); };
+  shots.forEach((b, i) => b.addEventListener('click', () => openLb(i)));
+  $('#lb-close').addEventListener('click', closeLb);
+  $('#lb-prev').addEventListener('click', () => show(cur - 1));
+  $('#lb-next').addEventListener('click', () => show(cur + 1));
+  lb.addEventListener('click', e => { if (e.target.classList.contains('lb-stage')) closeLb(); });
+  let tx = null;
+  lb.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener('touchend', e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); tx = null; });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') { if (lb.classList.contains('is-open')) closeLb(); else if (menu.classList.contains('is-open')) setMenu(false); }
+    if (!lb.classList.contains('is-open')) return;
+    if (e.key === 'ArrowRight') show(cur + 1); if (e.key === 'ArrowLeft') show(cur - 1);
+    if (e.key === 'Tab') { const f = $$('button', lb); const first = f[0], last = f[f.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } }
+  });
+
+  /* Map: loads when it comes near the screen, or on tap */
+  const box = $('#map');
+  const loadMap = () => {
+    if (!box || box.dataset.loaded) return; box.dataset.loaded = '1';
+    const f = document.createElement('iframe');
+    f.src = box.dataset.src; f.loading = 'lazy'; f.referrerPolicy = 'no-referrer-when-downgrade';
+    f.title = 'Map showing Bap’s & Wraps at Grandes Rocques, Guernsey';
+    box.appendChild(f);
+  };
+  $('#load-map') && $('#load-map').addEventListener('click', loadMap);
+  if (box && 'IntersectionObserver' in window) {
+    const mo = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { loadMap(); mo.disconnect(); } }, { rootMargin: '300px 0px' });
+    mo.observe(box);
   }
 
-  /* ---------- form ---------- */
-  var form = $('#quote');
+  /* Form */
+  const form = $('#enquiry');
   if (form) {
-    var name = $('#f-name'), phone = $('#f-phone'), email = $('#f-email'), msg = $('#f-msg');
-    function setErr(el, bad) { el.setAttribute('aria-invalid', bad ? 'true' : 'false'); var p = el.parentNode.querySelector('.err'); if (p) p.classList.toggle('hidden', !bad); }
-    function check() {
-      var ok = true, emailOk = !email.value || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value);
-      setErr(name, !name.value.trim()); ok = ok && !!name.value.trim();
-      var reach = phone.value.trim() || email.value.trim();
-      setErr(phone, !reach); ok = ok && !!reach;
-      setErr(email, !emailOk); ok = ok && emailOk;
-      setErr(msg, !msg.value.trim()); ok = ok && !!msg.value.trim();
+    const fld = id => $('#' + id).closest('.field');
+    const check = () => {
+      let ok = true;
+      const name = $('#f-name'), phone = $('#f-phone'), email = $('#f-email'), msg = $('#f-msg');
+      const bad = (id, cond) => { fld(id).classList.toggle('is-bad', cond); if (cond) ok = false; };
+      bad('f-name', !name.value.trim());
+      bad('f-email', email.value.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim()));
+      bad('f-phone', !phone.value.trim() && !email.value.trim());
+      bad('f-msg', !msg.value.trim());
       return ok;
-    }
-    [name, phone, email, msg].forEach(function (el) { el.addEventListener('blur', function () { if (el.value) check(); }); });
-    form.addEventListener('submit', function (e) {
-      if (!check()) { e.preventDefault(); var bad = form.querySelector('[aria-invalid="true"]'); if (bad) bad.focus(); return; }
-      form.querySelector('button[type="submit"]').classList.add('sending');
+    };
+    $$('input, textarea', form).forEach(i => i.addEventListener('blur', () => { if (form.dataset.tried) check(); }));
+    form.addEventListener('submit', e => {
+      form.dataset.tried = '1';
+      if (!check()) { e.preventDefault(); const f = $('.is-bad input, .is-bad textarea', form); f && f.focus(); return; }
+      const b = $('[data-submit]', form); b.disabled = true; b.style.opacity = '.75'; $('span', b).textContent = 'Sending…';
     });
   }
+  $$('[data-year]').forEach(s => s.textContent = new Date().getFullYear());
 })();

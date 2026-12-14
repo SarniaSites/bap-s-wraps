@@ -1,33 +1,32 @@
-/** Bap’s & Wraps — Tailwind config.
- *  Every colour is sampled from the business's own logo or shelf graphics.
- *  After changing classes run:  npm run build  */
+/** Bap’s & Wraps: Tailwind config.
+ *  Colours are sampled from the business's own logo (_fb-pack/images/profile.jpg)
+ *  and the gold ribbons on their shelf-spotlight posts. Run `npm run build` after edits. */
 module.exports = {
   content: ['./*.html', './assets/js/**/*.js'],
   theme: {
     extend: {
       colors: {
-        // ink: the logo's background (#242121), used for text and the dark bands
-        ink: { DEFAULT: '#242121', soft: '#4f4740', faint: '#7a6f64' },
-        // action: the logo's gold lettering and filigree (#f8d385). Reserved for Call / Send / links. Ink text on it.
-        action: { DEFAULT: '#f8d385', hover: '#f3c56a', press: '#e9b552' },
-        // accent: the deep ochre of the product names on their "shelf spotlight" posts. Tickets, markers, steam.
-        accent: { DEFAULT: '#9a7216', soft: '#c99a35' },
-        // brass: the logo's mid-tone gold (#b69b67). Line-art, rules, the route line.
-        brass: { DEFAULT: '#b69b67', light: '#d9c79f' },
-        // support: the logo's shadow tone (#685638). The reviews band and the shelf plank.
-        support: { DEFAULT: '#685638', dark: '#4d3f28' },
-        // surface: paper grounds tinted toward the logo gold, never pure white
-        surface: { DEFAULT: '#f8f2e6', deep: '#efe4cf', light: '#fdfaf3' },
+        // ink: the logo's background, sampled #242121. Text on light grounds and the dark bands.
+        ink: { DEFAULT: '#242121', deep: '#1b1818', soft: '#4a433d', mute: '#6b625a' },
+        // action: the logo's gold lettering, sampled #f8d385. Call / Directions / Send only (ink text on it).
+        action: { DEFAULT: '#f8d385', hover: '#fbe0a6', press: '#eec26a' },
+        // brass: the logo's filigree mid-gold, sampled #b69b67. Drawn lines, rules, tickets' string.
+        brass: { DEFAULT: '#b69b67', light: '#d8c59c' },
+        // umber: the logo's shadow tone, sampled #685638. Small labels and links on paper (7:1 on paper).
+        umber: { DEFAULT: '#685638', dark: '#4f412a' },
+        // ribbon: the olive-gold ribbon on their "Taste of Portugal / South Africa" posts. Ticket tops only.
+        ribbon: '#bfa13a',
+        // paper: warm off-white tinted toward the logo gold. Never pure white.
+        paper: { DEFAULT: '#f7f2e9', deep: '#ece3d2', light: '#fbf8f2' },
       },
       fontFamily: {
-        // Caprasimo: chunky, friendly shop-sign serif (verified Fontsource pool, "friendly local shop")
-        display: ['Caprasimo', 'Georgia', 'serif'],
-        sans: ['"Albert Sans Variable"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
-        // Kalam: echoes the handwritten notes Izzy's team put on the bags
-        hand: ['Kalam', 'cursive'],
+        // Big Shoulders Display: tall, condensed shop-sign lettering, close to the bold condensed caps on their shelf posts
+        display: ['"Big Shoulders Display Variable"', '"Arial Narrow"', 'sans-serif'],
+        // Karla: friendly, readable grotesque for body copy
+        sans: ['"Karla Variable"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
       },
-      maxWidth: { site: '82rem' },
-      transitionTimingFunction: { out: 'cubic-bezier(.2,.7,.2,1)' },
+      maxWidth: { site: '76rem' },
+      transitionTimingFunction: { soft: 'cubic-bezier(0.22, 1, 0.36, 1)' },
     },
   },
   plugins: [],

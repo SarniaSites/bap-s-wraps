@@ -1,6 +1,8 @@
 {
-  "name": "baps-and-wraps",
+  "name": "bap-s-wraps",
   "private": true,
+  "version": "1.0.0",
+  "description": "Website for Bap’s & Wraps, Grandes Rocques, Guernsey",
   "scripts": {
     "build": "tailwindcss -i ./src/input.css -o ./assets/css/styles.css --minify",
     "watch": "tailwindcss -i ./src/input.css -o ./assets/css/styles.css --watch"
