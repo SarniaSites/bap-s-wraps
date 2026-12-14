@@ -1,57 +1,59 @@
 # Bap’s & Wraps — website
 
-One-page site for Bap’s & Wraps (deli, takeaway and world food supermarket at Grandes Rocques, Guernsey). Plain HTML + Tailwind CSS v3, compiled with `npm install && npm run build`. No frameworks, no CDNs, all paths relative.
+Draft site for Bap’s & Wraps, deli, takeaway and world food supermarket at Grandes Rocques, Guernsey. Plain HTML + Tailwind CSS v3 (compiled and committed), a little vanilla JS, self-hosted fonts. No frameworks, no runtime CDNs.
+
+## Folder layout
 
 ```
-index.html              the whole site (header, hero, deli, supermarket + shelf tabs, Izzy, photos, reviews, find us + map, form)
-thanks.html, 404.html   form thank-you page and not-found page
-assets/css/styles.css   compiled Tailwind (committed; don't edit by hand)
-assets/js/main.js       menu, header, hero entrance, reveals, opening hours / open now, shelf tabs, lightbox, map, form checks
-assets/fonts/           self-hosted Big Shoulders Display + Karla (woff2) with OFL licences
-images/brand/           logo (round crop of their own logo, WebP)
-images/work/            photos, each as name.webp (large) + name-sm.webp (~700–900px)
-images/                 favicons, og-image.jpg (1200×630 share card), site.webmanifest
-src/input.css           Tailwind source: @font-face, components, motion
-tailwind.config.js      brand colours (by role, with where each was sampled) and fonts
-_shots/                 screenshots for the team (not published)
-_fb-pack/               the Facebook source pack (not published)
+index.html            the one-page site (hero, deli, world food shelf, photos, Izzy, reviews, hours + map, contact)
+thanks.html           shown after the form is sent
+404.html              not-found page
+assets/css/styles.css compiled Tailwind (do not edit by hand; run npm run build)
+assets/js/main.js     menu, hero entrance, header, reveals, world-food tabs, lightbox, opening hours, form checks
+assets/fonts/         Alegreya + Alegreya Sans woff2, with OFL licences
+images/brand/         logo.svg (redrawn from the Facebook profile picture), mark.svg (icon)
+images/work/          photos as WebP, name.webp (large) + name-sm.webp (small)
+images/               favicons, og-image.jpg (share card), site.webmanifest
+src/input.css         Tailwind source + component styles
+tailwind.config.js    brand colours (named by role, with where each was sampled) and fonts
+_fb-pack/             the Facebook source pack (not published)
+_shots/               screenshots for the team (not published)
 ```
 
 ## Brand
 
 | Name | Hex | Used for |
 |---|---|---|
-| ink | `#242121` | Text, dark bands, header (logo background) |
-| action | `#f8d385` | Call / Directions buttons, phone links on dark (logo gold lettering) |
-| brass | `#b69b67` | Drawn lines, rules, the “2pm” outline, quote mark (logo filigree) |
-| umber | `#685638` | Links and small labels on paper (logo shadow tone) |
-| ribbon | `#bfa13a` | Top strip on the shelf price tickets (ribbons on their shelf posts) |
-| paper | `#f7f2e9` / `#ece3d2` | Warm off-white grounds |
+| ink | `#242121` | Text, dark bands (logo background) |
+| action | `#f8d385` | Call, Directions and Send buttons (logo gold lettering) |
+| brass | `#b69b67` | Drawn lines, rings, rules (logo filigree) |
+| umber | `#685638` | Links and small labels on light backgrounds (logo shaded gold) |
+| paper | `#f7f1e6` | Page background (warm off-white tinted to the logo gold) |
+| cream | `#fbf6ea` | Text on the dark bands (logo’s white “&”) |
 
-Fonts: **Big Shoulders Display** (display; condensed shop-sign lettering like their shelf posts) and **Karla** (body), both OFL, self-hosted.
-Logo: **not redrawn.** The source is 480 px, which is sharp at every size used (max 72 px). Its script lettering can’t be traced faithfully without the original font, so the real logo is used as a round crop. Ask the client for the original file before going live.
+Fonts: **Alegreya** (display, its calligraphic feel picks up the script logo) and **Alegreya Sans** (body), both OFL and self-hosted.
+Logo: the Facebook profile picture was only 480px, so it was **redrawn as a clean SVG** (`images/brand/logo.svg`): same ring, “MADE WITH LOVE” arc, script lettering and colours, with the filigree simplified. Ask the client for their original logo file if they have one.
 
 ## Editing
 
-- **Text:** `index.html`. Sections are marked with `<!-- ===== ... ===== -->` comments.
-- **Colours / fonts:** `tailwind.config.js`, then `npm run build`.
-- **Shelf products:** in `#shop`, each country is a `role="tabpanel"` with a `<ul class="shelf">`. Copy an `<li class="item">`, change the photo, name, country and price.
-- **Gallery:** in `#photos`, each photo is a `<button data-full="images/work/NAME.webp">` with an `<img>` (the `-sm` file) and a `<figcaption>`. Classes `g-big`, `g-tall`, `g-wide` set the tile size on desktop.
-- **Adding a photo:** save `name.webp` (~1400px wide) and `name-sm.webp` (~700px) in `images/work/`.
-- **Opening hours:** the `#hours` list. Each `<li>` has `data-day` (0 = Sunday), `data-open`, `data-close`; the “Open now” line in the hero and Find us is worked out from these. The hot food times (2pm, 1pm Sunday) are in `main.js` (`hotEnd`). Also update the footer and JSON-LD.
-- **Map:** loads Google Maps when the visitor scrolls near it (or taps “Show the map”); the coordinates are in `data-src` on `#map`.
+- **Text:** edit `index.html` (and `thanks.html` / `404.html`). Styles only need a rebuild if you add new Tailwind classes.
+- **Colours / fonts:** `tailwind.config.js`, then `npm install && npm run build`.
+- **Adding a photo:** save `name.webp` (about 1200–1600px wide) and `name-sm.webp` (about 600–800px) in `images/work/`, then copy one `<li>` in the “In the shop” gallery and change `data-full`, `data-cap`, `src`, `srcset` and `alt`. The lightbox picks it up automatically.
+- **World food shelf:** each country is a `role="tabpanel"` block in the `#world` section. Each product is an `<li class="prod">` with a photo, name, short line and price. Remove the price line for items without a price.
+- **Opening hours:** the `#hours` list in `index.html` (`data-open` / `data-close` drive the “Open now” line in the hero and the hours section), plus the top bar, the footer and the JSON-LD in `<head>`.
+- **Map:** the Google Maps iframe in `#find` uses the pin coordinates from their Facebook page (49.48272, -2.5823). Check it lands on the shop.
 
 ## Going live — checklist
 
-- [ ] Reviews section uses 4 real reviews from the page (first name + initial, trimmed). Get the client’s OK to use them, or swap/remove.
+- [ ] Reviews: the four shown are real ones from their Facebook page (first name + initial). Confirm the client is happy to use them.
 - [ ] Client buys their domain in their own name (roughly £10 a year for .com, £30–40 for .gg)
 - [ ] Help the client create a free Cloudflare account in their name; connect this repo to Cloudflare Pages on their account (production branch `main`, no build command, output = repo root) and add their domain to the Pages project
-- [ ] Swap the GitHub Pages URL for the real domain everywhere: canonical, og tags, JSON-LD, sitemap, `_next`
-- [ ] Switch the form from the team’s email to the client’s and activate FormSubmit
-- [ ] Confirm phone/email; get the client to sign off the deli wording and the shelf prices (taken from their shelf-spotlight posts; prices may have changed)
-- [ ] Ask for the original logo file
-- [ ] Assumptions: the deli list comes from posts and reviews (baps and wraps, specials, pulled pork, salad boxes, sausage rolls, rice and chicken); the gallery captions are plain descriptions of their own photos; the KlipDrift brandy poster, the “2 years” graphic, the Blue Chicken House logo and the “Delivery updates” notice were left out
-- [ ] Left out as out of date or not useful: the World Kindness Day offer (only mentioned as a story), Christmas chocolate promo wording, the Stories update notice
+- [ ] Swap the GitHub Pages URL for the real domain everywhere: canonical, og tags, JSON-LD, sitemap.xml, robots.txt, `_next` in the form
+- [ ] Switch the form from the team’s email (`toby1@greggs.org`) to the client’s and activate FormSubmit
+- [ ] Confirm phone (01481 258502), email (bapsandwraps2025@gmail.com) and hours; get the client to sign off the deli wording and the world food prices (taken from their shelf-spotlight posts, which will date)
+- [ ] Check the map pin and the “Get directions” link land on the shop
+- [ ] 404.html uses relative paths, so it is styled at the site root but not on deep paths; fine for Cloudflare Pages
+- [ ] Assumptions and things left out: the deli items come from their posts and reviews (pulled pork wrap, filled rolls, sausage rolls, specials, BBQ chicken salad box); there is no menu or deli price list in the pack, so ask for one. Left out: the World Kindness Day post, the Christmas angle on the chocolate post (kept the products), the 2-year anniversary graphic, the “Ready to serve” cartoon image, the KlipDrift brandy post, the Blue Chicken House logo, review/follower counts. The shop’s Facebook Stories delivery updates are not mentioned.
 - [ ] Optional: transfer the repo to the client’s own GitHub if they want it
 
 Source: built from the Facebook pack in `_fb-pack/` (not published on the live site).
